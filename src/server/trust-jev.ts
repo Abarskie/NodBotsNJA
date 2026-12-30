@@ -268,6 +268,7 @@ export async function checkJevTrust(
     !ownSettings &&
     !signIn &&
     !opensContent &&
+    !['NOD_company_vault_save', 'NOD_company_vault_delete'].includes(action?.name ?? '') &&
     (effect === 'read' ||
       effect === 'prepare' ||
       uncertainPrivate ||

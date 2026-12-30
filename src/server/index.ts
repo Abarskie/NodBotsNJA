@@ -4,6 +4,8 @@ import { authToken, dataRoot, desktopMode, host, port, publicOrigin, webRoot } f
 import { accessKey } from './access.ts';
 import { createApplication, createDefaultAdapters } from './composition.ts';
 import { createComputerReadiness } from './computer-readiness.ts';
+import { registerCompanyWorkspaces } from './company-workspaces.ts';
+import { registerCompanyVault } from './company-vault.ts';
 
 let stopping = false;
 let closeApplication: (() => Promise<void>) | undefined;
@@ -65,6 +67,8 @@ const { app } = await createApplication(createDefaultAdapters(process.env, compu
   modelRefresh: true,
 });
 closeApplication = () => app.close();
+if (!desktopMode) await registerCompanyWorkspaces(app, dataRoot);
+await registerCompanyVault(app, dataRoot);
 if (!desktopMode && process.env.NODE_ENV !== 'production') {
   const { createServer } = await import('vite');
   const vite = await createServer({

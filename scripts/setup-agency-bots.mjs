@@ -245,7 +245,7 @@ for (const team of teams) {
   console.log(`Created ${team.botName} (${specialists.length} specialists) -> ${skillName}`);
 }
 
-if (createdOrFound.length > 0) {
+if (createdOrFound.length > 0 && !process.env.NOD_COMPANY_ID) {
   try {
     const total = createdOrFound.length;
     const sql = ['BEGIN;'];

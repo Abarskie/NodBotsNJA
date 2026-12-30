@@ -48,6 +48,9 @@ const nodActions: Array<[string, string]> = [
   ['NOD_schedule_cancel', 'Pause a schedule'],
   ['NOD_schedule_create', 'Create a schedule'],
   ['NOD_schedule_', 'Change a schedule'],
+  ['NOD_company_vault_save', 'Save a Company Vault note'],
+  ['NOD_company_vault_delete', 'Delete a Company Vault note'],
+  ['NOD_company_vault_copy', 'Copy a Company Vault file to the workspace'],
   ['NOD_memory_', 'Change memory'],
   ['NOD_', 'Change a Nod setting'],
 ];
@@ -572,6 +575,7 @@ export function actionTarget(
         : model;
     }
     if (action.startsWith('NOD_bot_')) return words(args.name ?? details?.botName)[0];
+    if (action.startsWith('NOD_company_vault_')) return words(args.path)[0];
     if (action === 'NOD_limits_update')
       return [
         'monthlyUsd' in args && dollarsOrNone(args.monthlyUsd, 'monthly limit'),

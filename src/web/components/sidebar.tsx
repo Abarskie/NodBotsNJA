@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { isEditingTarget, navigationShortcut } from '../lib/navigation';
 import { readUiPreference, writeUiPreference } from '../lib/ui-preferences';
 import './sidebar.css';
+import { CompanyWorkspaces } from './company-workspaces';
 
 const defaultWidth = 260;
 const minimumWidth = 240;
@@ -124,6 +125,7 @@ export function Sidebar({
         aria-label="Sidebar"
         style={{ ['--sidebar-width' as string]: `${width}px` }}
       >
+        <CompanyWorkspaces />
         {nav}
       </aside>
       <div

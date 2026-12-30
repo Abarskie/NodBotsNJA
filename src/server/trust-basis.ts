@@ -126,7 +126,11 @@ function isOpenAction(name: string, args: Record<string, unknown>) {
 }
 
 export function readAllowed(name: string, args: Record<string, unknown>) {
-  return !isOpenAction(name, args) && !ownSettings.has(name);
+  return (
+    !isOpenAction(name, args) &&
+    !ownSettings.has(name) &&
+    !['NOD_company_vault_save', 'NOD_company_vault_delete'].includes(name)
+  );
 }
 
 function rulesAllowed(name: string, args: Record<string, unknown>) {

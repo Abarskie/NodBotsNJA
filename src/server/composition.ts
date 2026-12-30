@@ -225,6 +225,7 @@ import { createMemoryService, importMemoryFile } from './memory.ts';
 import { createMemoryRecall } from './memory-recall.ts';
 import { createLearnedSkills } from './learned-skills.ts';
 import { createAddedSkills } from './added-skills.ts';
+import { createCompanyVault } from './company-vault.ts';
 import { automaticSpeechVoice, createSpeech } from './speech.ts';
 import {
   activeThread,
@@ -1370,6 +1371,7 @@ async function initializeApplication(
   let retireScheduleConfirmations:
     | ((client: import('pg').PoolClient, id: string, waitForSend: boolean) => Promise<void>)
     | undefined;
+  const companyVault = createCompanyVault(dataRoot);
   const personal = createPersonalService({
     analytics: captureAnalytics,
     pool,
@@ -1982,6 +1984,28 @@ async function initializeApplication(
       const turnLock = provenance.signal
         ? { turnId: provenance.turnId, signal: provenance.signal }
         : provenance.turnId;
+      if (
+        ['NOD_company_vault_save', 'NOD_company_vault_delete', 'NOD_company_vault_copy'].includes(
+          action,
+        )
+      ) {
+        const result = await withTurnLock(turnLock, async () => {
+          if (action !== 'NOD_company_vault_copy')
+            return companyVault.manage(action.slice(4), args);
+          const path = z.string().min(1).max(1024).parse(args.path);
+          const bytes = await companyVault.attachment(path);
+          const name = `${randomUUID()}-${basename(path)}`;
+          await workspace.writeArtifact(provenance.threadId, name, bytes, provenance.signal);
+          return { path: `/workspace/${provenance.threadId}/${name}` };
+        });
+        await ledger.action(
+          provenance.turnId,
+          action,
+          provenance.basis ?? { kind: 'approved' },
+          actionTarget(action, args, provenance.details),
+        );
+        return result;
+      }
       const scheduleWrite = [
         'NOD_schedule_pause',
         'NOD_schedule_cancel',
@@ -2171,6 +2195,14 @@ async function initializeApplication(
         isChromeAction(action)
       )
         return;
+      if (
+        ['NOD_company_vault_save', 'NOD_company_vault_delete', 'NOD_company_vault_copy'].includes(
+          action,
+        )
+      ) {
+        await companyVault.preflight(action.slice(4), args);
+        return;
+      }
       if (action === 'NOD_limits_update') limitsInput.parse(args);
       else if (action === 'NOD_bot_create') botCreate.parse(args);
       else if (action === 'NOD_bot_update')
@@ -2979,6 +3011,24 @@ async function initializeApplication(
         });
         return async (turn, action, args, input) => {
           const { admit, signal, ...provenance } = input;
+          if (action.startsWith('company_vault_')) {
+            if (action === 'company_vault_search' || action === 'company_vault_read') {
+              await admit?.(false, true);
+              return untrustedBlock(
+                'company vault',
+                JSON.stringify(await companyVault.manage(action, args)),
+              );
+            }
+            const verdict = await trust.check(turn, `NOD_${action}`, args, signal);
+            return approvals.request(turn, `NOD_${action}`, args, {
+              ...provenance,
+              signal,
+              allowed: !verdict.confirm,
+              ...(verdict.confirm ? {} : { basis: verdict.basis }),
+              admit,
+              details: verdict.confirm ? askedBecause(verdict) : {},
+            });
+          }
           if (action === 'bot_list') {
             const view = adapters.models?.view();
             const team = {
